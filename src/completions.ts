@@ -1,12 +1,18 @@
 import parse from 'node-html-parser';
 
 export const titles = {
-	'Spring 2026 CS 2110 Lecture A': 'A',
-	'Spring 2026 CS 2110 Lecture B': 'B',
-	'Spring 2026 CS 2110 Lecture C': 'C',
-	'Spring 2026 CS 2110 Lecture D': 'D',
-	'Spring 2026 CS 2110 Lecture O1': 'O1',
+	'Fall 2026 CS 2110 Lecture A': 'A',
+	'Fall 2026 CS 2110 Lecture FAA': 'A',
+	'Fall 2026 CS 2110 Lecture B': 'B',
+	'Fall 2026 CS 2110 Lecture FAB': 'B',
+	'Fall 2026 CS 2110 Lecture C': 'C',
+	'Fall 2026 CS 2110 Lecture FAC': 'C',
+	'Fall 2026 CS 2110 Lecture D': 'D',
+	'Fall 2026 CS 2110 Lecture FAD': 'D',
+	'Fall 2026 CS 2110 Lecture O1': 'O1',
 } as const;
+
+export const sections = [...new Set(Object.values(titles))];
 
 export type Completion = { responded: number; total: number };
 export type Completions = Record<string, Completion>;
@@ -17,16 +23,14 @@ export function getCompletions(html: string): CompletionsResult {
 
 	const completions: Record<string, Completion | null> = Object.fromEntries(Object.keys(titles).map((title) => [title, null]));
 
-	for (const course of root.querySelectorAll('.lnkReportType')) {
-		const title = course.querySelector('.lblCourseInfo')?.text ?? '';
+	for (const course of root.querySelectorAll('.MyEvalCenterToBeOpened, .MyEvalCenterOpened')) {
+		const title = course.querySelector('.classTitle')?.text ?? '';
 		if (!Object.hasOwn(completions, title) || completions[title] !== null) continue;
 
-		const respondedNumbers = course.querySelector('.lblAttendees');
-		console.log({ title, respondedNumbers: respondedNumbers?.text });
-		const [responded, total] = /\((\d+)\/(\d+)\)/.exec(respondedNumbers?.text ?? '')?.slice(1) ?? ['0', '0'];
+		const respondedNumbers = course.querySelectorAll('.spanRespondedNumbers');
 		completions[title] = {
-			responded: parseInt(responded),
-			total: parseInt(total),
+			responded: parseInt(respondedNumbers[0].text),
+			total: parseInt(respondedNumbers[2].text),
 		};
 	}
 
@@ -37,5 +41,13 @@ export function getCompletions(html: string): CompletionsResult {
 		return { titlesMissing, lastUpdated: Date.now() };
 	}
 
-	return { completions: completions as Record<string, Completion>, lastUpdated: Date.now() };
+	const merged: Completions = {};
+	for (const [title, completion] of Object.entries(completions as Completions)) {
+		const section = titles[title as keyof typeof titles];
+		merged[section] ??= { responded: 0, total: 0 };
+		merged[section].responded += completion.responded;
+		merged[section].total += completion.total;
+	}
+
+	return { completions: merged, lastUpdated: Date.now() };
 }

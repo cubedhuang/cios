@@ -6,8 +6,20 @@
 		<title>CS 2110 CIOS Tracker</title>
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet" />
+		<link
+			href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap"
+			rel="stylesheet"
+		/>
 		<style>
+			:root {
+				--bg: oklch(14.1% 0.005 285.823);
+				--surface: oklch(21% 0.006 285.885);
+				--muted: oklch(70.5% 0.015 286.067);
+				--text: oklch(92% 0.004 286.32);
+				--yellow: oklch(90.5% 0.182 98.111);
+				--green: oklch(79.2% 0.209 151.711);
+				--red: oklch(70.4% 0.191 22.216);
+			}
 			* {
 				margin: 0;
 				padding: 0;
@@ -22,8 +34,8 @@
 				min-height: 100vh;
 				display: grid;
 				place-content: center stretch;
-				background: oklch(14.1% 0.005 285.823);
-				color: oklch(92% 0.004 286.32);
+				background: var(--bg);
+				color: var(--text);
 			}
 			body > * {
 				width: 100%;
@@ -32,7 +44,7 @@
 				text-wrap-style: balance;
 				text-align: center;
 				margin: 2rem 0 0;
-				color: oklch(90.5% 0.182 98.111);
+				color: var(--yellow);
 			}
 			.promotion {
 				text-align: center;
@@ -43,45 +55,143 @@
 			}
 			.sections {
 				margin: 2rem 0;
-				gap: 0.5rem;
-				display: flex;
-				flex-wrap: wrap;
-				justify-content: center;
-			}
-			h2 {
-				color: oklch(79.2% 0.209 151.711);
+				display: grid;
+				grid-template-columns: auto 1fr auto auto;
+				align-items: center;
+				gap: 0.75rem 1rem;
 			}
 			.section {
-				text-align: center;
-				flex-basis: 14ch;
-				padding: 0.5rem;
-				background: oklch(21% 0.006 285.885);
-				border: 2px solid oklch(27.4% 0.006 286.033);
+				display: contents;
+			}
+			h2 {
+				color: var(--green);
+				font-size: 1rem;
+			}
+			.bar {
+				position: relative;
+				height: 1rem;
+				background: var(--surface);
+				border: 2px solid var(--surface);
+			}
+			.bar > div {
+				height: 100%;
+				max-width: 100%;
+				background: var(--yellow);
+			}
+			.reached .bar > div {
+				background: var(--green);
+			}
+			.bar::after {
+				content: '';
+				position: absolute;
+				left: calc(var(--threshold) * 1%);
+				top: -0.375rem;
+				bottom: -0.375rem;
+				border-left: 2px solid var(--muted);
+			}
+			.section:first-child .bar::before {
+				content: attr(data-threshold);
+				position: absolute;
+				left: calc(var(--threshold) * 1%);
+				bottom: calc(100% + 0.5rem);
+				translate: -50%;
+				font-size: 0.75rem;
+				line-height: 1;
+				color: var(--text);
 			}
 			.percent {
 				font-weight: bold;
+				text-align: right;
+				font-variant-numeric: tabular-nums;
 			}
 			.proportion {
-				color: oklch(70.5% 0.015 286.067);
+				color: var(--muted);
+				text-align: right;
+				font-variant-numeric: tabular-nums;
 			}
 			hr {
-				border-color: oklch(70.5% 0.015 286.067);
+				border-color: var(--muted);
 				width: 12rem;
 				max-width: 100%;
 				margin: 1rem auto;
 			}
+			.countdown {
+				margin: 1.5rem 0 0;
+				display: flex;
+				justify-content: center;
+				gap: 0.25rem;
+				font-variant-numeric: tabular-nums;
+			}
+			.countdown > div {
+				display: grid;
+				justify-items: center;
+			}
+			.countdown span {
+				font-size: clamp(2.5rem, 12vw, 4.5rem);
+				font-weight: 800;
+				line-height: 1;
+			}
+			.countdown small {
+				font-size: 0.75rem;
+				color: var(--muted);
+				text-transform: uppercase;
+			}
+			.countdown .sep {
+				font-size: clamp(2.5rem, 12vw, 4.5rem);
+				font-weight: 800;
+				line-height: 1;
+				color: var(--muted);
+			}
+			.countdown.urgent span {
+				color: var(--red);
+			}
+			.deadline {
+				text-align: center;
+				margin: 0.5rem 0 0;
+				font-size: 0.875rem;
+				color: var(--muted);
+			}
 			.footnote {
 				text-align: center;
 				font-size: 0.875rem;
-				color: oklch(70.5% 0.015 286.067);
+				color: var(--muted);
 			}
 		</style>
 	</head>
 	<body>
 		<h1>CS 2110 CIOS Tracker</h1>
-		<p class="promotion">DO YOUR CIOS <a href="https://b.gatech.edu/cios" rel="noopener noreferrer external">HERE</a></p>
+		<p class="promotion">COMPLETE YOUR CIOS <a href="https://b.gatech.edu/cios" rel="noopener noreferrer external">HERE</a></p>
+		<div class="countdown" id="countdown">
+			<div><span>00</span><small>days</small></div>
+			<b class="sep">:</b>
+			<div><span>00</span><small>hrs</small></div>
+			<b class="sep">:</b>
+			<div><span>00</span><small>min</small></div>
+			<b class="sep">:</b>
+			<div><span>00</span><small>sec</small></div>
+		</div>
+		<p class="deadline">until Tuesday, December 8 at 11:59 PM EST</p>
+		<script>
+			(() => {
+				const deadline = Date.parse('2026-12-08T23:59:00-05:00');
+				const el = document.getElementById('countdown');
+				const spans = el.querySelectorAll('span');
+				let shown;
+				function tick() {
+					const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+					if (left !== shown) {
+						shown = left;
+						const parts = [Math.floor(left / 86400), Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60];
+						parts.forEach((n, i) => (spans[i].textContent = String(n).padStart(2, '0')));
+						el.classList.toggle('urgent', left < 86400);
+					}
+					if (left > 0) requestAnimationFrame(tick);
+				}
+				tick();
+			})();
+		</script>
 		<hr />
-		<div class="sections">%%classes%%</div>
+		<div class="sections" style="--threshold: %%threshold%%">%%classes%%</div>
 		<hr />
 		<p class="footnote">last updated at %%lastUpdated%%.</p>
 		<p class="footnote">

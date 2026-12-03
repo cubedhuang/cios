@@ -1,8 +1,12 @@
-import type { CompletionsResult } from './completions';
+import { sections, type Completions, type CompletionsResult } from './completions';
 
 const CACHE_PREFIX = 'https://cache.cubedhuang.com/';
 
 type Cached<T> = { data: T; lastUpdated: number };
+
+function isComplete(data: CompletionsResult): data is CompletionsResult & { completions: Completions } {
+	return 'completions' in data && sections.every((section) => Object.hasOwn(data.completions, section));
+}
 
 async function putCache(cacheKey: string, data: unknown) {
 	const response = new Response(JSON.stringify(data), {
@@ -25,14 +29,14 @@ export async function makeCachedRequest(
 	const cached = await cache.match(cacheKey);
 	if (cached) {
 		const data = (await cached.json()) as CompletionsResult;
-		if ('completions' in data) {
+		if (isComplete(data)) {
 			return data;
 		}
 	}
 
 	const kv = env.CIOS_CACHE;
 	const kvCached = (await kv.get(key, 'json')) as Cached<CompletionsResult> | null;
-	const kvCachedGood = kvCached ? 'completions' in kvCached.data : false;
+	const kvCachedGood = kvCached ? isComplete(kvCached.data) : false;
 
 	const fifteenMinutes = 15 * 60 * 1000;
 	const isStale = !kvCached || Date.now() - kvCached.lastUpdated > fifteenMinutes;
@@ -45,16 +49,19 @@ export async function makeCachedRequest(
 	let fetchedData: CompletionsResult;
 	const refresh = fetchData().then(async (data) => {
 		fetchedData = data;
-		await Promise.all([
-			putCache(cacheKey, data),
-			kv.put(
-				key,
-				JSON.stringify({
-					data,
-					lastUpdated: Date.now(),
-				} satisfies Cached<CompletionsResult>),
-			),
-		]);
+		const writes: Promise<unknown>[] = [putCache(cacheKey, data)];
+		if (isComplete(data)) {
+			writes.push(
+				kv.put(
+					key,
+					JSON.stringify({
+						data,
+						lastUpdated: Date.now(),
+					} satisfies Cached<CompletionsResult>),
+				),
+			);
+		}
+		await Promise.all(writes);
 	});
 
 	if (kvCached && kvCachedGood) {

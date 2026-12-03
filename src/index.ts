@@ -1,5 +1,5 @@
 import { getCiosPage } from './secret';
-import { getCompletions, titles } from './completions';
+import { getCompletions, sections } from './completions';
 import { makeCachedRequest } from './cache';
 
 // @ts-expect-error insane typing hack
@@ -8,6 +8,8 @@ const template: string = _template;
 // @ts-expect-error
 import _klass from './class.html';
 const klass: string = _klass;
+
+const THRESHOLD = 85;
 
 export default {
 	async fetch(request, env, ctx) {
@@ -22,10 +24,11 @@ export default {
 			});
 		}
 
-		const classes = Object.entries(titles).map(([key, title]) => {
-			const completion = result.completions[key];
-			const percent = ((completion.responded / completion.total) * 100).toFixed(2);
+		const classes = sections.map((title) => {
+			const completion = result.completions[title];
+			const percent = Math.floor((completion.responded / completion.total) * 100).toString();
 			return klass
+				.replaceAll('%%status%%', completion.responded * 100 >= THRESHOLD * completion.total ? 'reached' : '')
 				.replaceAll('%%title%%', title)
 				.replaceAll('%%percent%%', percent)
 				.replaceAll('%%total%%', completion.total.toString())
@@ -33,7 +36,7 @@ export default {
 		});
 
 		return new Response(
-			template.replaceAll('%%classes%%', classes.join('\n')).replaceAll(
+			template.replaceAll('%%classes%%', classes.join('\n')).replaceAll('%%threshold%%', THRESHOLD.toString()).replaceAll(
 				'%%lastUpdated%%',
 				new Date(result.lastUpdated).toLocaleString('en-US', {
 					timeZone: 'America/New_York',
